@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Cyber Security Password Tool</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Consolas;
+color:#00ff9c;
+overflow:hidden;
+}
+
+canvas{
+position:fixed;
+top:0;
+left:0;
+z-index:-1;
+}
+
+.page{
+display:none;
+padding-top:80px;
+text-align:center;
+}
+
+.active{
+display:block;
+}
+
+.card{
+background:#020617;
+width:420px;
+margin:auto;
+padding:30px;
+border-radius:12px;
+box-shadow:0 0 20px #00ff9c44;
+}
+
+input{
+width:85%;
+padding:12px;
+background:black;
+border:1px solid #00ff9c;
+color:#00ff9c;
+border-radius:8px;
+}
+
+button{
+padding:10px 18px;
+margin:10px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+background:#00ff9c;
+color:black;
+font-weight:bold;
+}
+
+.strength{
+height:10px;
+background:#1e293b;
+border-radius:10px;
+margin-top:10px;
+overflow:hidden;
+}
+
+.bar{
+height:10px;
+width:0%;
+transition:0.4s;
+}
+
+.password-display{
+font-size:24px;
+margin:20px;
+color:#22c55e;
+word-break:break-all;
+}
+
+.eye{
+cursor:pointer;
+margin-left:-35px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<!-- LOGIN PAGE -->
+
+<div id="loginPage" class="page active">
+<div class="card">
+<h2>Cyber Security Login</h2>
+
+<input type="text" placeholder="Username"><br><br>
+
+<input type="password" id="loginPass" placeholder="Password">
+<span class="eye" onclick="toggleLogin()">👁</span>
+
+<br>
+
+<button onclick="openChecker()">Login</button>
+</div>
+</div>
+
+<!-- CHECKER PAGE -->
+
+<div id="checkerPage" class="page">
+<div class="card">
+
+<h2>Password Strength Checker</h2>
+
+<input type="password" id="checkPass" placeholder="Enter Password" onkeyup="checkStrength()">
+<span class="eye" onclick="toggleCheck()">👁</span>
+
+<div class="strength">
+<div class="bar" id="bar"></div>
+</div>
+
+<p id="strengthText"></p>
+
+<!-- ✅ NEW LINE ADDED -->
+<p>Strength: <b id="checkStrengthLevel">--</b> |
+Crack Time: <b id="checkCrackTime">--</b></p>
+
+<button onclick="openGenerator()">Open Password Generator</button>
+
+</div>
+</div>
+
+<!-- GENERATOR PAGE -->
+
+<div id="generatorPage" class="page">
+<div class="card">
+
+<h2>Password Generator</h2>
+
+<label>Password Length: <span id="lengthValue">12</span></label>
+
+<br><br>
+
+<input type="range" min="6" max="40" value="12" id="length"
+oninput="updateLength()">
+
+<br><br>
+
+<label><input type="checkbox" id="upper" checked> A-Z</label>
+<label><input type="checkbox" id="lower" checked> a-z</label>
+<label><input type="checkbox" id="number" checked> 0-9</label>
+<label><input type="checkbox" id="symbol" checked> !@#$%</label>
+
+<div class="password-display" id="result">
+Click Generate
+</div>
+
+<p>Strength: <b id="genStrength">--</b> |
+Crack Time: <b id="crackTime">--</b></p>
+
+<button onclick="generatePassword()">Generate</button>
+<button onclick="copyPassword()">Copy</button>
+
+<br>
+
+<button onclick="back()">Back</button>
+
+</div>
+</div>
+
+<script>
+
+/* MATRIX BACKGROUND */
+
+var canvas=document.getElementById("matrix");
+var ctx=canvas.getContext("2d");
+
+canvas.height=window.innerHeight;
+canvas.width=window.innerWidth;
+
+var letters="01".split("");
+var fontSize=14;
+var columns=canvas.width/fontSize;
+var drops=[];
+
+for(var x=0;x<columns;x++) drops[x]=1;
+
+function draw(){
+ctx.fillStyle="rgba(0,0,0,0.05)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="#0f0";
+ctx.font=fontSize+"px monospace";
+
+for(var i=0;i<drops.length;i++){
+var text=letters[Math.floor(Math.random()*letters.length)];
+ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+
+if(drops[i]*fontSize>canvas.height && Math.random()>0.975)
+drops[i]=0;
+
+drops[i]++;
+}
+}
+
+setInterval(draw,33);
+
+
+/* Navigation */
+
+function openChecker(){
+let username=document.querySelector("#loginPage input[type='text']").value;
+let password=document.getElementById("loginPass").value;
+
+if(username===""||password===""){
+alert("⚠ Please enter Username and Password");
+return;
+}
+
+document.getElementById("loginPage").classList.remove("active");
+document.getElementById("checkerPage").classList.add("active");
+}
+
+function openGenerator(){
+document.getElementById("checkerPage").classList.remove("active");
+document.getElementById("generatorPage").classList.add("active");
+}
+
+function back(){
+document.getElementById("generatorPage").classList.remove("active");
+document.getElementById("checkerPage").classList.add("active");
+}
+
+
+/* Eye */
+
+function toggleLogin(){
+let p=document.getElementById("loginPass");
+p.type=p.type==="password"?"text":"password";
+}
+
+function toggleCheck(){
+let p=document.getElementById("checkPass");
+p.type=p.type==="password"?"text":"password";
+}
+
+
+/* ✅ UPDATED STRENGTH CHECK */
+
+function checkStrength(){
+
+let pass=document.getElementById("checkPass").value;
+let bar=document.getElementById("bar");
+
+let score=0;
+
+if(pass.length>=8) score++;
+if(/[A-Z]/.test(pass)) score++;
+if(/[a-z]/.test(pass)) score++;
+if(/[0-9]/.test(pass)) score++;
+if(/[^A-Za-z0-9]/.test(pass)) score++;
+
+let strength="Weak";
+let time="Seconds";
+
+if(score<=2){
+bar.style.width="30%";
+bar.style.background="red";
+strength="Weak";
+time="Seconds";
+}
+
+else if(score<=4){
+bar.style.width="70%";
+bar.style.background="orange";
+strength="Medium";
+time="Hours";
+}
+
+else{
+bar.style.width="100%";
+bar.style.background="lime";
+strength="Strong";
+time="Years";
+}
+
+document.getElementById("strengthText").innerText=strength+" Password";
+
+/* ✅ NEW UPDATE */
+document.getElementById("checkStrengthLevel").innerText=strength;
+document.getElementById("checkCrackTime").innerText=time;
+
+}
+
+
+/* Slider */
+
+function updateLength(){
+document.getElementById("lengthValue").innerText=
+document.getElementById("length").value;
+}
+
+
+/* Generator */
+
+function generatePassword(){
+
+let len=document.getElementById("length").value;
+let chars="";
+
+if(document.getElementById("upper").checked) chars+="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+if(document.getElementById("lower").checked) chars+="abcdefghijklmnopqrstuvwxyz";
+if(document.getElementById("number").checked) chars+="0123456789";
+if(document.getElementById("symbol").checked) chars+="!@#$%^&*";
+
+let pass="";
+
+for(let i=0;i<len;i++){
+pass+=chars.charAt(Math.floor(Math.random()*chars.length));
+}
+
+document.getElementById("result").innerText=pass;
+
+calculateStrength(pass);
+}
+
+
+/* Copy */
+
+function copyPassword(){
+let text=document.getElementById("result").innerText;
+navigator.clipboard.writeText(text);
+alert("Password Copied!");
+}
+
+
+/* Crack Time */
+
+function calculateStrength(pass){
+
+let strength="Weak";
+let time="Seconds";
+
+let length=pass.length;
+
+if(length>=12){ strength="Medium"; time="Hours"; }
+if(length>=16){ strength="Strong"; time="Years"; }
+if(length>=20){ strength="Very Strong"; time="Centuries"; }
+
+document.getElementById("genStrength").innerText=strength;
+document.getElementById("crackTime").innerText=time;
+}
+
+</script>
+
+</body>
+</html>
